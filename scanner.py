@@ -52,7 +52,7 @@ def worker(host):
         result,banner=scan_port(host,port)
 
         if result:
-            service = identify_service(port, banner)
+            service = identify_service(port, "Unknown")
 
             with results_lock:
                 scan_results.append({
