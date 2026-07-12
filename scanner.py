@@ -19,9 +19,9 @@ def identify_service(port, banner):
     if banner and banner!= "No Banner":
         b = banner.lower()
         if "ssh" in b : name = "SSH"
-        if "http" in b: name = "HTTP"
-        if "ftp" in b: name = "FTP"
-        if "smtp" in b: name = "SMTP"
+        elif "http" in b: name = "HTTP"
+        elif "ftp" in b: name = "FTP"
+        elif "smtp" in b: name = "SMTP"
 
     return name
 
