@@ -4,6 +4,26 @@ import threading
 
 print_lock = threading.Lock()
 port_queue=Queue()
+results_lock = threading.Lock()
+scan_results = []
+
+COMMON_SERVICES = {
+    21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS",
+    80: "HTTP", 110: "POP3", 143: "IMAP", 443: "HTTPS",
+    445: "SMB", 3306: "MySQL", 3389: "RDP", 8080: "HTTP-Proxy",
+}
+
+def identify_service(port, banner):
+    name = COMMON_SERVICES.get(port,banner)
+
+    if banner and banner!= "No Banner":
+        b = banner.lower()
+        if "ssh" in b : name = "SSH"
+        if "http" in b: name = "HTTP"
+        if "ftp" in b: name = "FTP"
+        if "smtp" in b: name = "SMTP"
+
+    return name
 
 def grab_banner(sock):
     try:
@@ -30,27 +50,38 @@ def worker(host):
     while not port_queue.empty():
         port=port_queue.get()
         result,banner=scan_port(host,port)
+
         if result:
+            service = identify_service(port, banner)
+
+            with results_lock:
+                scan_results.append({
+                    "port": port,
+                    "status": "Open",
+                    "service": service,
+                    "banner": banner,
+                })
+
             with print_lock:
-               print(f"[+]Port {port} open\n {banner}")
+               print(f"[+]Port {port} open\n Service: {service}\n {banner}")
         port_queue.task_done()
 
 def scan_range(host,top_n,num_threads=100):
     for port in range (1,top_n+1):
         port_queue.put(port)
 
-        threads=[]
+    threads=[]
 
-        for _ in range (num_threads):
-            t=threading.Thread(target=worker,args=(host,),daemon=True)
-            t.start()
-            threads.append(t)
+    for _ in range (num_threads):
+        t=threading.Thread(target=worker,args=(host,),daemon=True)
+        t.start()
+        threads.append(t)
 
-        for t in threads:
-            t.join()
+    for t in threads:
+        t.join()
 
 
 # Test
-scan_range("scanme.nmap.org",80)
+scan_range("scanme.nmap.org",1000)
 #print(scan_port("scanme.nmap.org", 80))   # True
 #print(scan_port("scanme.nmap.org", 9999)) # False
