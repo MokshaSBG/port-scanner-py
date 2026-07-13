@@ -7,14 +7,15 @@ port_queue=Queue()
 results_lock = threading.Lock()
 scan_results = []
 
-COMMON_SERVICES = {
-    21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS",
-    80: "HTTP", 110: "POP3", 143: "IMAP", 443: "HTTPS",
-    445: "SMB", 3306: "MySQL", 3389: "RDP", 8080: "HTTP-Proxy",
-}
+def get_service_name(port: int, protocol: str = "tcp") -> str:
+    try:
+        return socket.getservbyport(port, protocol).upper()
+    except OSError:
+        return "Unknown"
 
 def identify_service(port, banner):
-    name = COMMON_SERVICES.get(port,banner)
+
+    name = get_service_name(port)
 
     if banner and banner!= "No Banner":
         b = banner.lower()
@@ -31,7 +32,8 @@ def grab_banner(sock):
         banner = sock.recv(1024).decode('utf-8',errors='ignore').strip()
         return banner or "No Banner"
     except Exception as e:
-        return f"Error:{str(e)}"
+        #return f"Error:{str(e)}"
+        return "No Banner"
 
 def scan_port(host, port):
     try:
