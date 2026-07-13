@@ -1,6 +1,7 @@
 import socket
 from queue import Queue
 import threading
+import csv
 
 print_lock = threading.Lock()
 port_queue=Queue()
@@ -82,8 +83,14 @@ def scan_range(host,top_n,num_threads=100):
     for t in threads:
         t.join()
 
-
+def export_csv(results, filename):
+    with open(filename, mode='w', newline= '') as f:
+        writer = csv.writer(f)
+        writer.writerow(["Port", "Status", "Service", "Banner"])
+        for r in results:
+            writer.writerow([r["port"], r["status"], r["service"], r["banner"]])
 # Test
 scan_range("scanme.nmap.org",1000)
+export_csv(scan_results, "scan_results.csv")
 #print(scan_port("scanme.nmap.org", 80))   # True
 #print(scan_port("scanme.nmap.org", 9999)) # False
